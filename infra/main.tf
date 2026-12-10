@@ -21,9 +21,9 @@ resource "azurerm_linux_web_app" "app" {
     always_on = false
 
     application_stack {
-      java_version           = "17"
-      java_container         = "TOMCAT"
-      java_container_version = "10.1"
+      java_version       = "17"
+      java_server        = "TOMCAT"
+      java_server_version = "10.1"
     }
   }
 
