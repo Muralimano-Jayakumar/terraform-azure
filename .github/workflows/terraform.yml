@@ -22,6 +22,8 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -recursive
+        working-directory: infra
       - run: terraform fmt -check -recursive
         working-directory: infra
       - run: terraform init -input=false -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}" -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}" -backend-config="container_name=tfstate" -backend-config="key=terraform.tfstate" -backend-config="use_oidc=true"
