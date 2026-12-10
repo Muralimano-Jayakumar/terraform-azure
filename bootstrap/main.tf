@@ -46,3 +46,11 @@ resource "azuread_application_federated_identity_credential" "github_main" {
   issuer = "https://token.actions.githubusercontent.com"
   subject = "repo:${var.github_repo}:ref:refs/heads/main"
 }
+
+resource "azuread_application_federated_identity_credential" "github_dev_environment" {
+  application_id = azuread_application.github.id
+  display_name = "github-dev-environment"
+  audiences = ["api://AzureADTokenExchange"]
+  issuer = "https://token.actions.githubusercontent.com"
+  subject = "repo:Muralimano-Jayakumar@76448459/terraform-azure@1491439777:environment:dev"
+}
