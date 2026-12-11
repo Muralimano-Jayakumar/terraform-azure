@@ -1,0 +1,47 @@
+name: Terraform GCP Cloud Run Tomcat
+on:
+  push:
+    branches: [gcp-free-tier]
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+env:
+  TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+  TF_VAR_region: ${{ vars.GCP_REGION }}
+  TF_VAR_image: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/tomcat-app/tomcat-web:${{ github.sha }}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: mvn --batch-mode package
+        working-directory: app
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet
+      - run: |
+          docker build -f gcp/Dockerfile -t "${{ env.TF_VAR_image }}" .
+          docker push "${{ env.TF_VAR_image }}"
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -recursive
+        working-directory: gcp/infra
+      - run: terraform init -input=false -backend-config="bucket=${{ vars.GCP_TFSTATE_BUCKET }}" -backend-config="prefix=tomcat"
+        working-directory: gcp/infra
+      - run: terraform validate
+        working-directory: gcp/infra
+      - run: terraform plan -input=false -out=tfplan
+        working-directory: gcp/infra
+      - run: terraform apply -input=false -auto-approve tfplan
+        working-directory: gcp/infra
+      - run: echo "Cloud Run URL: $(terraform output -raw service_url)"
+        working-directory: gcp/infra
